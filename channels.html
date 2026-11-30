@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Five Shorts Channels</title>
 <meta name="description" content="Top 5 and last 5 videos of five YouTube Shorts channels.">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <link rel="icon" href="logos/eurekalore.png">
 </head>
 <body>
@@ -42,20 +42,24 @@ function picture(id) {
   next();
   return i;
 }
-function card(v, rank, lang) {
+function logo(c) { const i = el("img"); i.src = "logos/" + c.key + ".png"; i.alt = ""; return i }
+function card(v, rank, lang, from) {
   const li = el("li"), a = link("card", "https://www.youtube.com/shorts/" + v.id), th = el("span", "th"), t = el("span", "t", v.title);
   th.append(picture(v.id));
   if (rank) th.append(el("span", "rank", rank));
   th.append(el("span", "views", count(v.views, "view")));
   t.lang = lang;
-  a.append(th, t, el("span", "m", count(v.likes, "like") + ", " + ago(v.published)));
+  a.append(th);
+  if (from) { const f = el("span", "from"); f.append(logo(from), el("span", "", from.title)); a.append(f) }
+  a.append(t, el("span", "m", count(v.likes, "like") + ", " + ago(v.published)));
   li.append(a);
   return li;
 }
-function shelf(title, items) {
+function shelf(title, items, noHeading) {
   const f = document.createDocumentFragment(), u = el("ul", "shelf");
   u.tabIndex = 0; u.setAttribute("aria-label", title); u.append(...items);
-  f.append(el("h3", "", title), u);
+  if (!noHeading) f.append(el("h3", "", title));
+  f.append(u);
   return f;
 }
 const $ = id => document.getElementById(id);
@@ -67,15 +71,17 @@ function showSum() {
 }
 function render() {
   const chips = [], sections = [], at = [...document.querySelectorAll(".shelf")].map(u => u.scrollLeft);
+  const newest = el("section", "ch"), name = "Latest video from each channel";
+  newest.append(el("h2", "", name), shelf(name, data.channels.filter(c => c.latest.length).map(c => card(c.latest[0], 0, c.lang, c)), true));
+  sections.push(newest);
   for (const c of data.channels) {
     const url = "https://www.youtube.com/" + c.handle;
-    const logo = () => { const i = el("img"); i.src = "logos/" + c.key + ".png"; i.alt = ""; return i };
     const chip = link("chip", url);
-    chip.append(logo(), el("span", "", c.title));
+    chip.append(logo(c), el("span", "", c.title));
     chips.push(chip);
     const s = el("section", "ch"), h = el("div", "head"), b = el("div"), li = el("li");
     b.append(el("h2", "", c.title), el("p", "", c.handle + ", " + count(c.subscribers, "subscriber") + ", " + count(c.views, "view") + ", " + count(c.videos, "video")));
-    h.append(logo(), b, link("more", url + "/shorts", "View more"));
+    h.append(logo(c), b, link("more", url + "/shorts", "View more"));
     li.append(link("end", url + "/shorts", "View more on YouTube"));
     s.append(h, shelf("Top 5 videos by views", c.top.map((v, i) => card(v, i + 1, c.lang))),
       shelf("Last 5 uploads", [...c.latest.map(v => card(v, 0, c.lang)), li]));
