@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Five Shorts Channels</title>
+<meta name="description" content="Top 5 and last 5 videos of five YouTube Shorts channels.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logos/eurekalore.png">
+</head>
+<body>
+<header class="top"><div class="wrap"><b>Video Drive YouTube MCP</b><a href="./">Home</a><a href="channels.html" aria-current="page">Channels</a><a href="privacy.html">Privacy policy</a></div></header>
+<main class="wrap">
+<div class="intro">
+<h1>Five Shorts channels</h1>
+<p class="sum" id="sum">Loading the latest numbers.</p>
+<nav class="chips" id="chips" aria-label="Channels on YouTube"></nav>
+</div>
+<div id="list"></div>
+</main>
+<footer><div class="wrap"><span>Video Drive YouTube MCP</span><a href="privacy.html">Privacy policy</a><a href="https://github.com/Sarmanpreet/youtube-channels/issues">Contact</a></div></footer>
+<script>
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+const link = (cls, href, text) => { const a = el("a", cls, text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a };
+const num = n => new Intl.NumberFormat("en", n >= 10000 ? { notation: "compact", maximumFractionDigits: 1 } : {}).format(n);
+const count = (n, one) => num(n) + " " + one + (n === 1 ? "" : "s");
+const ago = iso => {
+  const h = (Date.now() - new Date(iso)) / 36e5;
+  if (h < 1) return "just now";
+  if (h < 24) return count(Math.floor(h), "hour") + " ago";
+  const d = Math.floor(h / 24);
+  return d < 60 ? count(d, "day") + " ago" : new Date(iso).toLocaleDateString("en", { month: "short", year: "numeric" });
+};
+// Upright Shorts picture first; a missing one comes back as a 120 px placeholder, so try the next size.
+function picture(id) {
+  const i = el("img"), sizes = ["oardefault", "hqdefault"];
+  let n = 0;
+  const next = () => { if (n < sizes.length) i.src = "https://i.ytimg.com/vi/" + id + "/" + sizes[n++] + ".jpg"; else i.remove() };
+  i.alt = ""; i.hidden = true; i.onerror = next;
+  i.onload = () => { if (i.naturalWidth <= 120) next(); else i.hidden = false };
+  next();
+  return i;
+}
+function card(v, rank, lang) {
+  const li = el("li"), a = link("card", "https://www.youtube.com/shorts/" + v.id), th = el("span", "th"), t = el("span", "t", v.title);
+  th.append(picture(v.id));
+  if (rank) th.append(el("span", "rank", rank));
+  th.append(el("span", "views", count(v.views, "view")));
+  t.lang = lang;
+  a.append(th, t, el("span", "m", count(v.likes, "like") + ", " + ago(v.published)));
+  li.append(a);
+  return li;
+}
+function shelf(title, items) {
+  const f = document.createDocumentFragment(), u = el("ul", "shelf");
+  u.tabIndex = 0; u.setAttribute("aria-label", title); u.append(...items);
+  f.append(el("h3", "", title), u);
+  return f;
+}
+fetch("data.json", { cache: "no-store" }).then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
+  const sum = k => d.channels.reduce((n, c) => n + c[k], 0);
+  document.getElementById("sum").textContent = count(sum("views"), "view") + " on " + count(sum("videos"), "video") + ", "
+    + count(sum("subscribers"), "subscriber") + ". Updated " + ago(d.updated) + ".";
+  for (const c of d.channels) {
+    const url = "https://www.youtube.com/" + c.handle;
+    const logo = () => { const i = el("img"); i.src = "logos/" + c.key + ".png"; i.alt = ""; return i };
+    const chip = link("chip", url);
+    chip.append(logo(), el("span", "", c.title));
+    document.getElementById("chips").append(chip);
+    const s = el("section", "ch"), h = el("div", "head"), b = el("div"), li = el("li");
+    b.append(el("h2", "", c.title), el("p", "", c.handle + ", " + count(c.subscribers, "subscriber") + ", " + count(c.views, "view") + ", " + count(c.videos, "video")));
+    h.append(logo(), b, link("more", url + "/shorts", "View more"));
+    li.append(link("end", url + "/shorts", "View more on YouTube"));
+    s.append(h, shelf("Top 5 videos by views", c.top.map((v, i) => card(v, i + 1, c.lang))),
+      shelf("Last 5 uploads", [...c.latest.map(v => card(v, 0, c.lang)), li]));
+    document.getElementById("list").append(s);
+  }
+}).catch(() => { document.getElementById("sum").textContent = "The numbers could not be loaded. Reload the page to try again." });
+</script>
+</body>
+</html>

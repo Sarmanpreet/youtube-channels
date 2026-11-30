@@ -1,0 +1,54 @@
+/* Shorts shelves: one band per channel, two rows of upright cards that scroll sideways. Navy and gold come from the logos. */
+:root{--bg:#eef1f6;--card:#ffffff;--ink:#131a2b;--mute:#566079;--line:#d3d9e6;--link:#0f5fa8;--gold:#b07a0c;--shade:#dfe4ee;
+--text:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans","Noto Sans Gurmukhi","Nirmala UI","Noto Sans Devanagari",sans-serif;
+--display:Georgia,"Times New Roman",serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1322;--card:#172036;--ink:#edf0f8;--mute:#9ba7c2;--line:#2a3654;--link:#8cc4ff;--gold:#e6b54a;--shade:#1f2a45;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--text)}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+a{color:var(--link)}
+a:focus-visible,.shelf:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+h1,h2{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.9rem,5vw,2.7rem)}
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding-block:14px}
+.top b{margin-right:auto}
+.top a{text-decoration:none;color:var(--mute)}
+.top a[aria-current]{color:var(--ink);font-weight:600}
+footer{border-top:1px solid var(--line);margin-top:56px;color:var(--mute);font-size:14px}
+footer .wrap{padding-block:20px;display:flex;flex-wrap:wrap;gap:6px 20px}
+.prose{max-width:68ch;padding-block:40px}
+.prose h2{font-size:1.35rem;margin-top:34px}
+.prose p,.prose ul{margin:12px 0}
+.prose li{margin:6px 0}
+.prose .lead{font-size:1.15rem;color:var(--mute)}
+/* channels page */
+.intro{padding-block:34px 18px;display:grid;gap:14px}
+.sum{color:var(--mute);margin:0;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:flex;align-items:center;gap:9px;padding:5px 16px 5px 5px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.chip:hover{border-color:var(--gold)}
+.chip img{width:34px;height:34px;border-radius:50%}
+.ch{border-top:1px solid var(--line);padding-block:28px 8px}
+.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.head img{width:60px;height:60px;border-radius:50%}
+.head div{flex:1 1 200px;min-width:0}
+.head h2{font-size:1.5rem}
+.head p{margin:2px 0 0;color:var(--mute);font-size:15px;font-variant-numeric:tabular-nums}
+.more{display:inline-block;padding:9px 18px;border-radius:99px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+.more:hover{background:var(--gold)}
+h3{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
+.shelf{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 14px;margin:0;list-style:none}
+.shelf li{flex:0 0 auto;width:clamp(138px,40vw,168px);scroll-snap-align:start}
+.card{display:block;color:inherit;text-decoration:none}
+.th{position:relative;display:block;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--shade)}
+.th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+.card:hover .th img{transform:scale(1.03)}
+.rank{position:absolute;left:8px;top:8px;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:#0d1322e0;color:#f3c964;font:700 15px/28px var(--text);text-align:center}
+.views{position:absolute;right:8px;bottom:8px;padding:2px 9px;border-radius:99px;background:#0d1322e0;color:#fff;font:600 13px/22px var(--text);font-variant-numeric:tabular-nums}
+.t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;font-weight:600;font-size:14px;line-height:1.4}
+.m{display:block;color:var(--mute);font-size:13px;margin-top:3px;font-variant-numeric:tabular-nums}
+.end{display:grid;place-items:center;text-align:center;aspect-ratio:9/16;border-radius:12px;border:1px dashed var(--mute);color:var(--ink);text-decoration:none;font-weight:600;padding:12px}
+.end:hover{border-color:var(--gold)}
+@media(prefers-reduced-motion:reduce){.th img{transition:none}}
