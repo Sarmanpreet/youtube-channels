@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Channel Analytics</title>
+<meta name="description" content="Subscribers, views, watch hours, likes and comments of five YouTube Shorts channels by day, week, month and year.">
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="icon" href="logos/eurekalore.png">
+<style>
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--up:#00701a;--down:#b3261e}
+@media(prefers-color-scheme:dark){:root{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--up:#5fd57a;--down:#ff8a80}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.bar button{font:600 14px/1.4 var(--text);min-height:38px;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:7px}
+.bar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.dot{width:11px;height:11px;border-radius:3px;flex:none}
+section{border-top:1px solid var(--line);padding-block:24px 6px}
+section h2{font-size:1.35rem;margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.tile{font:inherit;text-align:left;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:14px;padding:12px 14px}
+button.tile{cursor:pointer}
+button.tile[aria-pressed=true]{border-color:var(--ink)}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.tile b{display:block;font-size:1.8rem;line-height:1.25}
+.up{color:var(--up)!important}.down{color:var(--down)!important}
+.panel{background:var(--card);border-radius:14px;padding:14px;margin-top:14px;position:relative}
+.panel svg{display:block;width:100%;height:auto;font:12px var(--text);fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.5;white-space:nowrap;z-index:2}
+.scroll{overflow:auto;max-height:520px;background:var(--card);border-radius:14px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--card);color:var(--mute);font-weight:600}
+tfoot td{font-weight:700}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b>Video Drive YouTube MCP</b><a href="./">Home</a><a href="channels.html">Channels</a><a href="analytics.html" aria-current="page">Analytics</a><a href="privacy.html">Privacy policy</a></div></header>
+<main class="wrap">
+<div class="intro">
+<h1>Channel analytics</h1>
+<p class="sum" id="sum">Loading the latest numbers.</p>
+<div class="bar" id="channels" role="group" aria-label="Channel"></div>
+<div class="bar" id="periods" role="group" aria-label="Period"></div>
+</div>
+<div id="body" hidden>
+<section>
+<h2 id="pt"></h2><p class="sum" id="ps"></p>
+<div class="tiles" id="tiles"></div>
+<p class="sum" id="extra"></p>
+</section>
+<section>
+<h2 id="ct"></h2><p class="sum">Press a number above to chart it.</p>
+<div class="bar" id="groups" role="group" aria-label="Group by"></div>
+<div class="panel"><div id="chart"></div><div id="tip" hidden></div><div class="legend" id="legend"></div></div>
+</section>
+<section>
+<h2>Channels side by side</h2><p class="sum" id="cs"></p>
+<div class="scroll" id="compare"></div>
+</section>
+<section>
+<h2 id="tt"></h2>
+<div class="scroll" id="table"></div>
+</section>
+<section>
+<h2>Last 24 hours</h2><p class="sum" id="ls"></p>
+<div class="scroll" id="live"></div>
+</section>
+</div>
+</main>
+<footer><div class="wrap"><span>Video Drive YouTube MCP</span><a href="privacy.html">Privacy policy</a><a href="https://github.com/Sarmanpreet/youtube-channels/issues">Contact</a></div></footer>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+const fmt = (n, d = 0) => new Intl.NumberFormat("en", { maximumFractionDigits: d }).format(n);
+const signed = (n, d = 0) => (n > 0 ? "+" : "") + fmt(n, d);
+// Day rows: [date, views, minutes, likes, comments, shares, subscribers gained, subscribers lost]
+const METRICS = [
+  { key: "subs", name: "New subscribers", get: r => r[6] - r[7] },
+  { key: "views", name: "Views", get: r => r[1] },
+  { key: "hours", name: "Watch hours", get: r => r[2] / 60, digits: 1 },
+  { key: "likes", name: "Likes", get: r => r[3] },
+  { key: "comments", name: "Comments", get: r => r[4] },
+  { key: "shares", name: "Shares", get: r => r[5] },
+];
+const PERIODS = [["7", "Last 7 days"], ["week", "This week"], ["lastweek", "Last week"], ["28", "Last 28 days"], ["month", "This month"], ["lastmonth", "Last month"], ["year", "This year"], ["all", "All time"]];
+const GROUPS = [["day", "Day-wise"], ["week", "Week-wise"], ["month", "Month-wise"], ["year", "Year-wise"]];
+
+// Dates are "YYYY-MM-DD" text; YouTube counts days in US Pacific time.
+const date = s => new Date(s + "T00:00:00Z");
+const text = d => d.toISOString().slice(0, 10);
+const add = (s, n) => { const d = date(s); d.setUTCDate(d.getUTCDate() + n); return text(d) };
+const monthStart = (s, back = 0) => { const d = date(s); return text(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1))) };
+const weekStart = s => add(s, -((date(s).getUTCDay() + 6) % 7));   // Monday
+const nice = (s, o) => date(s).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+const day = s => nice(s, { day: "numeric", month: "short" });
+
+let data, history = [], firstDay, lastDay;
+const state = { channel: "all", period: "7", metric: "views", group: "day" };
+try { Object.assign(state, JSON.parse(localStorage.getItem("analytics") || "{}")) } catch {}
+
+const picked = () => data.channels.filter(c => state.channel === "all" || c.key === state.channel);
+const color = c => "var(--s" + (data.channels.indexOf(c) + 1) + ")";   // a channel keeps its colour
+const total = (channels, m, from, to) => channels.reduce((sum, c) => sum + c.days.reduce((n, r) => r[0] >= from && r[0] <= to ? n + m.get(r) : n, 0), 0);
+
+// [start, end, previous start, previous end]; end is never later than the newest day YouTube has reported.
+function range() {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  let from, to = lastDay, back;
+  const p = state.period;
+  if (p === "7" || p === "28") { from = add(lastDay, 1 - p); back = s => add(s, -p) }
+  else if (p === "week") { from = weekStart(today); back = s => add(s, -7) }
+  else if (p === "lastweek") { from = add(weekStart(today), -7); to = add(from, 6); back = s => add(s, -7) }
+  else if (p === "month") { from = monthStart(today); back = s => add(monthStart(from, 1), date(s).getUTCDate() - 1) }
+  else if (p === "lastmonth") { from = monthStart(today, 1); to = add(monthStart(today), -1) }
+  else if (p === "year") { from = today.slice(0, 4) + "-01-01"; back = s => (s.slice(0, 4) - 1) + s.slice(4) }
+  else { from = firstDay }
+  if (to > lastDay) to = lastDay;
+  if (p === "all") return [from, to];
+  if (p === "lastmonth") return [from, to, monthStart(from, 1), add(from, -1)];
+  return [from, to, back(from), back(to)];
+}
+
+function buttons(id, list, key) {
+  $(id).replaceChildren(...list.map(([value, label, dot]) => {
+    const b = el("button");
+    b.type = "button";
+    if (dot) { const d = el("span", "dot"); d.style.background = dot; b.append(d) }
+    b.append(label);
+    b.setAttribute("aria-pressed", state[key] === value);
+    b.onclick = () => { state[key] = value; render() };
+    return b;
+  }));
+}
+
+function table(id, head, rows, foot) {
+  const t = el("table"), part = (tag, list, cell) => {
+    const p = el(tag);
+    for (const row of list) { const tr = el("tr"); row.forEach(v => tr.append(el(cell, "", v))); p.append(tr) }
+    t.append(p);
+  };
+  part("thead", [head], "th"); part("tbody", rows, "td"); if (foot) part("tfoot", [foot], "td");
+  $(id).replaceChildren(t);
+}
+
+function buckets(from, to) {
+  const map = new Map();
+  for (let d = from; d <= to; d = add(d, 1)) {
+    const g = state.group, key = g === "day" ? d : g === "week" ? weekStart(d) : g === "month" ? d.slice(0, 7) : d.slice(0, 4);
+    const b = map.get(key) || { key, from: d };
+    b.to = d; map.set(key, b);
+  }
+  for (const b of map.values()) b.label = state.group === "day" ? day(b.from) : state.group === "week" ? day(b.from) + " to " + day(b.to)
+    : state.group === "month" ? nice(b.from, { month: "short", year: "numeric" }) : b.key;
+  return [...map.values()];
+}
+
+function chart(list, channels, m) {
+  const box = $("chart");
+  if (!list.length) { box.replaceChildren(el("p", "sum", "YouTube has not reported these days yet.")); return }
+  const W = Math.max(box.clientWidth, 280), H = 280, L = 46, R = 8, T = 12, B = 28;
+  const values = list.map(b => channels.map(c => total([c], m, b.from, b.to)));
+  const up = Math.max(0, ...values.map(v => v.reduce((n, x) => n + Math.max(x, 0), 0)));
+  const down = Math.min(0, ...values.map(v => v.reduce((n, x) => n + Math.min(x, 0), 0)));
+  let step = Math.pow(10, Math.floor(Math.log10((up - down || 1) / 4)));
+  step *= [1, 2, 5, 10].find(k => (up - down || 1) / (step * k) <= 5);
+  if (!m.digits && step < 1) step = 1;
+  const top = Math.max(step, Math.ceil(up / step) * step), low = Math.floor(down / step) * step;
+  const y = v => T + (H - T - B) * (top - v) / (top - low);
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  const node = (tag, attrs, parent = svg) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n };
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", m.name + ". The same numbers are in the table below.");
+  for (let v = low; v <= top + step / 2; v += step) {
+    node("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)" });
+    node("text", { x: L - 7, y: y(v) + 4, "text-anchor": "end" }).textContent = fmt(v, 1);
+  }
+  const slot = (W - L - R) / list.length, width = Math.max(1, Math.min(46, slot - 2)), every = Math.ceil(70 / slot);
+  list.forEach((b, i) => {
+    const x = L + slot * i + (slot - width) / 2;
+    let pos = 0, neg = 0;
+    values[i].forEach((v, k) => {
+      if (!v) return;
+      const a = v > 0 ? pos : neg, z = a + v;
+      if (v > 0) pos = z; else neg = z;
+      const gap = a ? 2 : 0, h = Math.max(1, Math.abs(y(a) - y(z)) - gap);
+      node("rect", { x, width, height: h, y: v > 0 ? y(z) : y(a) + gap, rx: Math.min(3, width / 2), fill: color(channels[k]) });
+    });
+    if ((list.length - 1 - i) % every === 0)
+      node("text", { x: x + width / 2, y: H - 8, "text-anchor": "middle" }).textContent = state.group === "week" ? day(b.from) : b.label;
+    const hit = node("rect", { x: L + slot * i, y: T, width: slot, height: H - T - B, fill: "transparent" });
+    const show = () => {
+      const tip = $("tip"), sum = values[i].reduce((n, x) => n + x, 0);
+      tip.replaceChildren(el("div", "", b.label), el("b", "", fmt(sum, m.digits) + " " + m.name.toLowerCase()));
+      if (channels.length > 1) channels.forEach((c, k) => { if (values[i][k]) tip.append(el("div", "", c.title + ": " + fmt(values[i][k], m.digits))) });
+      tip.hidden = false;
+      tip.style.left = Math.max(4, Math.min(x + 14, W - tip.offsetWidth)) + "px";
+      tip.style.top = "20px";
+    };
+    hit.onpointerenter = hit.onclick = show;
+    hit.onpointerleave = () => { $("tip").hidden = true };
+  });
+  box.replaceChildren(svg);
+}
+
+function render() {
+  try { localStorage.setItem("analytics", JSON.stringify(state)) } catch {}
+  const channels = picked(), m = METRICS.find(x => x.key === state.metric) || METRICS[1];
+  const [from, to, pFrom, pTo] = range(), empty = from > to, old = pFrom && pTo >= firstDay;
+  buttons("channels", [["all", "All channels"], ...data.channels.map(c => [c.key, c.title, color(c)])], "channel");
+  buttons("periods", PERIODS, "period");
+  buttons("groups", GROUPS, "group");
+  const name = PERIODS.find(p => p[0] === state.period)[1];
+  $("pt").textContent = name + ", " + (channels.length > 1 ? "all channels" : channels[0].title);
+  $("ps").textContent = empty ? "YouTube has not reported these days yet. Its reports run 2 to 3 days behind."
+    : day(from) + " to " + day(to) + (old ? ". The change is against " + day(pFrom) + " to " + day(pTo) + "." : ".");
+
+  const now = el("div", "tile");
+  now.append(el("span", "", "Subscribers now"), el("b", "", fmt(channels.reduce((n, c) => n + c.subscribers, 0))), el("span", "", "Live count"));
+  $("tiles").replaceChildren(now, ...METRICS.map(x => {
+    const b = el("button", "tile"), v = empty ? 0 : total(channels, x, from, to);
+    b.type = "button";
+    b.setAttribute("aria-pressed", x.key === m.key);
+    b.append(el("span", "", x.name), el("b", "", empty ? "none yet" : x.key === "subs" ? signed(v) : fmt(v, x.digits)));
+    if (!empty && old) {
+      const diff = v - total(channels, x, pFrom, pTo);
+      const flat = Math.abs(diff) < (x.digits ? 0.05 : 0.5);
+      b.append(el("span", flat ? "" : diff > 0 ? "up" : "down", flat ? "no change" : (diff > 0 ? "▲ " : "▼ ") + fmt(Math.abs(diff), x.digits)));
+    } else b.append(el("span", "", "no earlier period"));
+    b.onclick = () => { state.metric = x.key; render() };
+    return b;
+  }));
+
+  const list = empty ? [] : buckets(from, to);
+  let extra = "";
+  if (!empty) {
+    const by = key => METRICS.find(x => x.key === key), views = total(channels, by("views"), from, to);
+    extra = "Gained " + fmt(total(channels, { get: r => r[6] }, from, to)) + " subscribers, lost " + fmt(total(channels, { get: r => r[7] }, from, to)) + ". ";
+    if (views > 0) {
+      let best = from, most = -1;
+      for (let d = from; d <= to; d = add(d, 1)) { const v = total(channels, by("views"), d, d); if (v > most) { most = v; best = d } }
+      extra += "Per 100 views: " + fmt(100 * total(channels, by("likes"), from, to) / views, 1) + " likes. Average watch time per view: "
+        + fmt(total(channels, by("hours"), from, to) * 3600 / views) + " seconds. Best day: " + day(best) + " with " + fmt(most) + " views.";
+    }
+  }
+  $("extra").textContent = extra;
+
+  $("ct").textContent = m.name + ", " + GROUPS.find(g => g[0] === state.group)[1].toLowerCase();
+  $("tip").hidden = true;
+  chart(list, channels, m);
+  $("legend").replaceChildren(...(channels.length > 1 ? channels.map(c => { const s = el("span"), d = el("i", "dot"); d.style.background = color(c); s.append(d, c.title); return s }) : []));
+
+  const cells = (cs, a, b) => METRICS.map(x => a > b ? "" : x.key === "subs" ? signed(total(cs, x, a, b)) : fmt(total(cs, x, a, b), x.digits));
+  const heads = METRICS.map(x => x.name);
+  $("cs").textContent = empty ? "" : name + ", " + day(from) + " to " + day(to) + ".";
+  table("compare", ["Channel", "Subscribers now", ...heads],
+    data.channels.map(c => [c.title, fmt(c.subscribers), ...cells([c], from, to)]),
+    ["All channels", fmt(data.channels.reduce((n, c) => n + c.subscribers, 0)), ...cells(data.channels, from, to)]);
+
+  $("tt").textContent = GROUPS.find(g => g[0] === state.group)[1] + " table";
+  table("table", [{ day: "Day", week: "Week", month: "Month", year: "Year" }[state.group], ...heads],
+    [...list].reverse().map(b => [state.group === "day" ? nice(b.from, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : b.label, ...cells(channels, b.from, b.to)]),
+    empty ? null : ["Total", ...cells(channels, from, to)]);
+  live();
+}
+
+// Change in the public counts since the snapshot about 24 hours old (saved every 3 hours by this site's update task).
+function live() {
+  const newest = history[history.length - 1];
+  const hours = s => (Date.parse(newest.t) - Date.parse(s.t)) / 36e5;
+  const base = newest && ([...history].reverse().find(s => hours(s) >= 23.5) || history[0]);
+  if (!base || hours(base) < 1) {
+    $("ls").textContent = "Collecting now. The first hourly change shows after the next update.";
+    $("live").hidden = true; return;
+  }
+  $("live").hidden = false;
+  $("ls").textContent = "Live public counts, change in the last " + fmt(hours(base)) + " hours.";
+  const rows = data.channels.filter(c => newest.c[c.key] && base.c[c.key]).map(c => [c, newest.c[c.key].map((v, i) => v - base.c[c.key][i])]);
+  table("live", ["Channel", "Subscribers", "Views", "Likes", "Comments"],
+    rows.map(([c, v]) => [c.title, ...v.map(n => signed(n))]),
+    ["All channels", ...[0, 1, 2, 3].map(i => signed(rows.reduce((n, r) => n + r[1][i], 0)))]);
+}
+
+async function load() {
+  try {
+    const get = async f => { const r = await fetch(f + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; return r.json() };
+    data = await get("analytics.json");
+    history = await get("history.json").catch(() => []);
+    const dates = data.channels.flatMap(c => c.days.map(r => r[0])).sort();
+    firstDay = dates[0]; lastDay = dates[dates.length - 1];
+    if (state.channel !== "all" && !data.channels.some(c => c.key === state.channel)) state.channel = "all";
+    if (!PERIODS.some(p => p[0] === state.period)) state.period = "7";
+    if (!GROUPS.some(g => g[0] === state.group)) state.group = "day";
+    $("sum").textContent = "Updated " + new Date(data.updated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+      + ". YouTube's daily reports reach " + day(lastDay) + " and run 2 to 3 days behind.";
+    $("body").hidden = false;
+    render();
+  } catch { if (!data) $("sum").textContent = "The numbers could not be loaded. Reload the page to try again." }
+}
+let wide = innerWidth;
+addEventListener("resize", () => { if (data && innerWidth !== wide) { wide = innerWidth; render() } });
+setInterval(() => { if (!document.hidden) load() }, 15 * 60000);
+load();
+</script>
+</body>
+</html>
