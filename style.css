@@ -60,3 +60,31 @@ h3{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
 .end{display:grid;place-items:center;text-align:center;aspect-ratio:9/16;border-radius:12px;border:1px dashed var(--mute);color:var(--ink);text-decoration:none;font-weight:600;padding:12px}
 .end:hover{border-color:var(--gold)}
 @media(prefers-reduced-motion:reduce){.th img{transition:none}}
+/* home page */
+.hero{background:linear-gradient(135deg,#0d1322,#1b2a52);color:#edf0f8;padding-block:clamp(44px,9vw,92px)}
+.hero h1{max-width:20ch;margin-top:8px}
+.hero .lead{max-width:56ch;margin:16px 0;font-size:1.15rem;color:#c3cce0}
+.kicker{margin:0;text-transform:uppercase;letter-spacing:.12em;font-size:13px;font-weight:700;color:#e6b54a}
+.stats{margin:0 0 22px;color:#e6b54a;font-weight:600;font-variant-numeric:tabular-nums;min-height:1.5em}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .more{background:#e6b54a;color:#0d1322}
+.hero .more:hover{background:#fff}
+.ghost{display:inline-block;padding:9px 18px;border-radius:99px;border:1px solid #8fa0c4;color:#edf0f8;text-decoration:none;font-weight:600;font-size:15px}
+.ghost:hover{border-color:#e6b54a}
+.sec{font-size:1.5rem;margin:44px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:var(--gold);transform:translateY(-2px)}
+.tile img{width:64px;height:64px;border-radius:50%}
+.tile h3{margin:8px 0 0;font-family:var(--display);font-size:1.2rem;color:var(--ink)}
+.tile p{margin:0;color:var(--mute);font-size:15px}
+.tile .tag{color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.04em}
+.tile .nums{margin-top:auto;padding-top:10px;font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.about{background:var(--shade);margin-top:56px;padding-bottom:36px}
+.about .sec{margin-top:0;padding-top:36px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.cols h3{margin:0 0 8px;color:var(--ink);font-size:1.05rem}
+.cols p,.cols ul{margin:0;color:var(--mute)}
+.cols ul{padding-left:18px}
+.about+footer,main+footer{margin-top:0}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}

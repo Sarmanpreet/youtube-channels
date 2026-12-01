@@ -3,32 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Video Drive YouTube MCP</title>
-<meta name="description" content="A personal upload tool for five YouTube Shorts channels.">
-<link rel="stylesheet" href="style.css">
+<title>Five Shorts Channels | Video Drive YouTube MCP</title>
+<meta name="description" content="Five YouTube Shorts channels: science facts in Punjabi and Hindi, history of science, mystery stories and a Brazilian edition. Powered by Video Drive YouTube MCP, a personal upload tool.">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="icon" href="logos/eurekalore.png">
 </head>
 <body>
 <header class="top"><div class="wrap"><b>Video Drive YouTube MCP</b><a href="./" aria-current="page">Home</a><a href="channels.html">Channels</a><a href="analytics.html">Analytics</a><a href="privacy.html">Privacy policy</a></div></header>
-<main class="wrap">
-<div class="prose">
-<h1>Video Drive YouTube MCP</h1>
-<p class="lead">A personal desktop tool that uploads finished videos to Google Drive and to the owner's own YouTube channels.</p>
-<h2>What it does</h2>
+<main>
+<section class="hero"><div class="wrap">
+<p class="kicker">YouTube Shorts studio</p>
+<h1>Short videos that make science, history and mystery easy to enjoy</h1>
+<p class="lead">Five channels in four languages. Every day a new Short with a clear voice, real pictures and a fact worth sharing.</p>
+<p class="stats" id="stats" aria-live="polite"></p>
+<div class="cta"><a class="more" href="channels.html">See all videos</a><a class="ghost" href="#channels">Meet the channels</a></div>
+</div></section>
+
+<section class="wrap" id="channels">
+<h2 class="sec">The channels</h2>
+<div class="grid" id="grid">
+<!-- Static fallback; the script below adds live numbers and the newest video. -->
+<a class="tile" href="https://www.youtube.com/@punjabisciencefacts" target="_blank" rel="noopener"><img src="logos/punjabi.png" alt=""><h3>Punjabi Science Facts</h3><p class="tag">ਪੰਜਾਬੀ</p><p>The science behind everyday food, the body and desi habits, checked against real research.</p></a>
+<a class="tile" href="https://www.youtube.com/@galikagyaan" target="_blank" rel="noopener"><img src="logos/hindi.png" alt=""><h3>Gali Ka Gyaan</h3><p class="tag">हिन्दी</p><p>Street food, kitchen tricks and home remedies explained in simple Hindi.</p></a>
+<a class="tile" href="https://www.youtube.com/@theeurekalore" target="_blank" rel="noopener"><img src="logos/eurekalore.png" alt=""><h3>Eurekalore</h3><p class="tag">English</p><p>The history of science: the people, accidents and ideas that changed the world.</p></a>
+<a class="tile" href="https://www.youtube.com/@hiddenhollowlore" target="_blank" rel="noopener"><img src="logos/kids.png" alt=""><h3>Hidden Hollow</h3><p class="tag">English</p><p>Unsolved mysteries from history, science and legend. Never crime.</p></a>
+<a class="tile" href="https://www.youtube.com/@eurekalorebrasil" target="_blank" rel="noopener"><img src="logos/brazil.png" alt=""><h3>Eurekalore Brasil</h3><p class="tag">Português</p><p>A história da ciência em português do Brasil.</p></a>
+</div>
+</section>
+
+<section class="wrap" id="latest-wrap" hidden>
+<h2 class="sec">Latest uploads</h2>
+<ul class="shelf" id="latest" tabindex="0" aria-label="Latest video from each channel"></ul>
+</section>
+
+<section class="about"><div class="wrap">
+<h2 class="sec">About this site</h2>
+<div class="cols">
+<div>
+<h3>Video Drive YouTube MCP</h3>
+<p>A personal desktop tool that uploads finished videos to Google Drive and to the owner's own YouTube channels. It runs on the owner's computer, is not offered to the public and has no accounts to sign up for.</p>
+</div>
+<div>
+<h3>What it does</h3>
 <ul>
 <li>Saves a copy of each finished video in the owner's Google Drive.</li>
-<li>Uploads the video to the owner's YouTube channel with its title, description and tags, and schedules when it goes public.</li>
-<li>Edits the title, description or tags of the owner's own videos when asked.</li>
-<li>Reads the channels' own numbers, such as views, likes and audience figures, so the owner can see how videos are doing.</li>
+<li>Uploads to YouTube with title, description and tags, and schedules when it goes public.</li>
+<li>Edits the title, description or tags of the owner's own videos.</li>
+<li>Reads the channels' own numbers, such as views and likes.</li>
 </ul>
-<h2>Who uses it</h2>
-<p>Only the owner of the channels. The tool runs on the owner's computer. It is not offered to the public and has no accounts to sign up for.</p>
-<h2>Why it asks for Google access</h2>
-<p>Drive access is limited to files the tool itself creates. YouTube access is used to upload to, manage and read statistics for the owner's channels. The <a href="privacy.html">privacy policy</a> explains this in full.</p>
-<h2>The channels</h2>
-<p>See the top and latest videos of all five on the <a href="channels.html">channels page</a>.</p>
 </div>
+<div>
+<h3>Why it asks for Google access</h3>
+<p>Drive access is limited to files the tool itself creates. YouTube access is used to upload to, manage and read statistics for the owner's channels. The <a href="privacy.html">privacy policy</a> explains this in full.</p>
+</div>
+</div>
+</div></section>
 </main>
-<footer><div class="wrap"><span>Video Drive YouTube MCP</span><a href="privacy.html">Privacy policy</a><a href="https://github.com/Sarmanpreet/youtube-channels/issues">Contact</a></div></footer>
+<footer><div class="wrap"><span>Video Drive YouTube MCP</span><a href="channels.html">Channels</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/Sarmanpreet/youtube-channels/issues">Contact</a></div></footer>
+<script>
+// Adds live numbers to the channel tiles and shows the newest video of each channel. The page still works without this.
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
+const num = n => new Intl.NumberFormat("en", n >= 10000 ? { notation: "compact", maximumFractionDigits: 1 } : {}).format(n);
+const count = (n, one) => num(n) + " " + one + (n === 1 ? "" : "s");
+fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  const sum = k => d.channels.reduce((n, c) => n + c[k], 0);
+  document.getElementById("stats").textContent = count(sum("views"), "view") + " · " + count(sum("videos"), "video") + " · " + count(sum("subscribers"), "subscriber");
+  const tiles = document.querySelectorAll("#grid .tile");
+  d.channels.forEach((c, i) => {
+    const t = tiles[i]; if (!t || !t.href.toLowerCase().includes(c.handle.toLowerCase())) return;
+    t.append(el("p", "nums", count(c.subscribers, "subscriber") + " · " + count(c.views, "view")));
+  });
+  const ul = document.getElementById("latest");
+  for (const c of d.channels) {
+    const v = c.latest[0]; if (!v) continue;
+    const li = el("li"), a = el("a", "card"), th = el("span", "th"), im = el("img"), f = el("span", "from"), lg = el("img");
+    a.href = "https://www.youtube.com/shorts/" + v.id; a.target = "_blank"; a.rel = "noopener";
+    im.src = "https://i.ytimg.com/vi/" + v.id + "/oardefault.jpg"; im.alt = ""; im.onerror = () => { im.src = "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg"; im.onerror = null };
+    th.append(im); lg.src = "logos/" + c.key + ".png"; lg.alt = "";
+    f.append(lg, el("span", "", c.title));
+    const t = el("span", "t", v.title); t.lang = c.lang;
+    a.append(th, f, t); li.append(a); ul.append(li);
+  }
+  if (ul.children.length) document.getElementById("latest-wrap").hidden = false;
+}).catch(() => {});
+</script>
 </body>
 </html>
