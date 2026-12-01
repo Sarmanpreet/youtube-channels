@@ -35,6 +35,17 @@ th,td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px sol
 th:first-child,td:first-child{text-align:left}
 thead th{position:sticky;top:0;background:var(--card);color:var(--mute);font-weight:600}
 tfoot td{font-weight:700}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px}
+.goal{background:var(--card);border-radius:14px;padding:14px}
+.goal h3{font-size:1.05rem;margin:0 0 2px}
+.goal>p{font-size:13px;color:var(--mute);margin:0 0 10px}
+.req{margin-top:12px}
+.req div{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.req small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.or{font-size:12px;font-weight:700;color:var(--mute);margin-top:10px;letter-spacing:.06em}
+.track{height:10px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:var(--s1)}
+.track i.done{background:var(--up)}
 </style>
 </head>
 <body>
@@ -47,6 +58,12 @@ tfoot td{font-weight:700}
 <div class="bar" id="periods" role="group" aria-label="Period"></div>
 </div>
 <div id="body" hidden>
+<section id="ypp">
+<h2 id="yt">Monetization progress</h2><p class="sum" id="ys"></p>
+<div class="goals" id="goals"></div>
+<p class="sum" id="yn"></p>
+<div class="scroll" id="yall"></div>
+</section>
 <section>
 <h2 id="pt"></h2><p class="sum" id="ps"></p>
 <div class="tiles" id="tiles"></div>
@@ -266,6 +283,72 @@ function render() {
     [...list].reverse().map(b => [state.group === "day" ? nice(b.from, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : b.label, ...cells(channels, b.from, b.to)]),
     empty ? null : ["Total", ...cells(channels, from, to)]);
   live();
+  ypp();
+}
+
+// YouTube Partner Program tracker (owner 2026-12-01: monetize Eurekalore first).
+// kinds rows: [date, Shorts views, long-video views, long-video minutes]. Only long videos count for watch hours.
+const TARGET = "eurekalore";
+const TIERS = [
+  { name: "Step 1: Fan funding", note: "Super Thanks, memberships and Shopping. No ad money yet.", subs: 500, hours: 3000, shorts: 3e6, uploads: 3 },
+  { name: "Step 2: Ad money", note: "Rules for new applicants from 1 Feb 2027 (before that: 4,000 hours or 10M Shorts views).", subs: 1000, hours: 8000, shorts: 20e6 },
+];
+const sumKinds = (c, i, from) => (c.kinds || []).reduce((n, r) => r[0] >= from ? n + r[i] : n, 0);
+function progress(c) {
+  const k = c.kinds || [], end = k.length ? k[k.length - 1][0] : lastDay, recent = add(end, -27);
+  const days = Math.max(1, Math.min(28, k.filter(r => r[0] >= recent).length));
+  const subsDays = Math.max(1, Math.min(28, c.days.filter(r => r[0] >= add(lastDay, -27)).length));
+  return {
+    subs: c.subscribers, uploads: c.uploads90,
+    hours: sumKinds(c, 3, add(end, -364)) / 60, shorts: sumKinds(c, 1, add(end, -89)),
+    subsRate: total([c], { get: r => r[6] - r[7] }, add(lastDay, -27), lastDay) / subsDays,
+    hoursRate: sumKinds(c, 3, recent) / 60 / days, shortsRate: sumKinds(c, 1, recent) / days,
+    hasKinds: k.length > 0,
+  };
+}
+const when = (need, rate) => {
+  if (need <= 0) return "reached";
+  if (rate <= 0) return "not growing yet";
+  const d = new Date(); d.setDate(d.getDate() + Math.ceil(need / rate));
+  return need / rate > 3650 ? "more than 10 years at this pace" : "about " + d.toLocaleDateString("en-GB", { month: "short", year: "numeric" }) + " at this pace";
+};
+function req(label, have, goal, digits, foot) {
+  const box = el("div", "req"), line = el("div"), pct = Math.min(100, 100 * have / goal);
+  line.append(el("span", "", label), el("b", "", fmt(have, digits) + " / " + fmt(goal)));
+  const bar = el("div", "track"), fill = el("i", pct >= 100 ? "done" : "");
+  fill.style.width = Math.max(pct, have > 0 ? 1 : 0) + "%";
+  bar.append(fill);
+  bar.setAttribute("role", "img"); bar.setAttribute("aria-label", fmt(pct, 1) + "% of " + label);
+  box.append(line, bar, el("small", "", fmt(pct, 1) + "% · " + foot));
+  return box;
+}
+// One number per tier: the subscriber goal and the better of the two view paths both have to be met.
+const tierPct = (p, t) => Math.min(100, 100 * Math.min(p.subs / t.subs, Math.max(p.hours / t.hours, p.shorts / t.shorts)));
+function ypp() {
+  const c = data.channels.find(x => x.key === (state.channel === "all" ? TARGET : state.channel));
+  if (!c) { $("ypp").hidden = true; return }
+  $("ypp").hidden = false;
+  const p = progress(c);
+  $("yt").textContent = "Monetization progress, " + c.title + (c.key === TARGET ? " (target channel)" : "");
+  $("ys").textContent = "Subscribers are live. Watch hours count long videos only, over the last 365 days. Shorts views count the last 90 days. Paces use the last 28 reported days.";
+  $("goals").replaceChildren(...TIERS.map(t => {
+    const g = el("div", "goal");
+    g.append(el("h3", "", t.name + " · " + fmt(tierPct(p, t), 1) + "%"), el("p", "", t.note));
+    g.append(req("Subscribers", p.subs, t.subs, 0, when(t.subs - p.subs, p.subsRate) + " (" + signed(p.subsRate, 1) + " a day)"));
+    if (t.uploads) g.append(req("Public uploads, 90 days", p.uploads ?? 0, t.uploads, 0, p.uploads >= t.uploads ? "done" : "keep posting"));
+    g.append(req("Long-video watch hours, 365 days", p.hours, t.hours, 1,
+      when(t.hours - p.hours, p.hoursRate) + " (" + fmt(p.hoursRate, 1) + " hours a day)"));
+    g.append(el("p", "or", "OR"));
+    const need = t.shorts / 90;
+    g.append(req("Shorts views, 90 days", p.shorts, t.shorts, 0,
+      p.shorts >= t.shorts ? "reached" : "needs " + fmt(need) + " a day for 90 days; now " + fmt(p.shortsRate) + " a day (" + fmt(need / Math.max(p.shortsRate, 1), 0) + "x)"));
+    return g;
+  }));
+  $("yn").textContent = (p.hasKinds ? "" : "The Shorts / long-video split has not been read for this channel yet. ")
+    + "Approximate: YouTube Studio's Earn page is the official count (views from private, unlisted or deleted videos don't count). Every channel:";
+  const cell = (x, t) => fmt(tierPct(progress(x), t), 1) + "%";
+  table("yall", ["Channel", "Subscribers", "Long hours (365 d)", "Shorts views (90 d)", "Uploads (90 d)", "Step 1", "Step 2"],
+    data.channels.map(x => { const q = progress(x); return [x.title + (x.key === TARGET ? " ★" : ""), fmt(q.subs), fmt(q.hours, 1), fmt(q.shorts), q.uploads == null ? "" : fmt(q.uploads), cell(x, TIERS[0]), cell(x, TIERS[1])] }));
 }
 
 // Change in the public counts since the snapshot about 24 hours old (saved every 3 hours by this site's update task).
