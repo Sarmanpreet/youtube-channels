@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Video Plan</title>
-<meta name="description" content="Planned, scheduled and published videos of five YouTube channels, day by day.">
+<meta name="description" content="Planned, scheduled and published videos of six YouTube channels, day by day.">
 <link rel="stylesheet" href="style.css?v=5">
 <link rel="icon" href="logos/eurekalore.png">
 </head>
@@ -47,7 +47,7 @@ function filters() {
     box.append(b);
   };
   add("all", "All channels");
-  const order = ["punjabi", "hindi", "eurekalore", "kids", "brazil"];
+  const order = ["punjabi", "hindi", "eurekalore", "kids", "brazil", "englishedge"];
   [...data.channels].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).forEach(c => add(c.key, c.name, true));
 }
 
