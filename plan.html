@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Video Plan</title>
+<meta name="description" content="Planned, scheduled and published videos of five YouTube channels, day by day.">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="icon" href="logos/eurekalore.png">
+</head>
+<body>
+<header class="top"><div class="wrap"><b>Video Drive YouTube MCP</b><a href="./">Home</a><a href="channels.html">Channels</a><a href="analytics.html">Analytics</a><a href="plan.html" aria-current="page">Plan</a><a href="privacy.html">Privacy policy</a></div></header>
+<main class="wrap">
+<div class="intro">
+<h1>Video plan</h1>
+<p class="sum" id="sum">Loading the plan.</p>
+<div class="boxes" id="boxes"></div>
+<div class="ptools" id="filters" role="group" aria-label="Show channel"></div>
+<div class="ptools"><button type="button" id="past" aria-pressed="false">Show last 7 days</button></div>
+</div>
+<div id="list"></div>
+</main>
+<footer><div class="wrap"><span>Video Drive YouTube MCP</span><a href="privacy.html">Privacy policy</a><a href="https://github.com/Sarmanpreet/youtube-channels/issues">Contact</a></div></footer>
+<script>
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+const num = n => new Intl.NumberFormat("en").format(n);
+const LABEL = { published: "Published", scheduled: "Scheduled", made: "Made", making: "Making", scripted: "Script ready",
+  planned: "Topic planned", open: "Not planned yet", failed: "Failed", skipped: "Skipped" };
+let data = null, only = "all", showPast = false;
+try { only = localStorage.getItem("plan-channel") || "all"; showPast = localStorage.getItem("plan-past") === "1" } catch (e) {}
+
+const day = iso => new Date(iso + "T12:00:00");
+function dayName(iso) {
+  const diff = Math.round((day(iso) - day(data.today)) / 864e5);
+  const name = day(iso).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short" });
+  return [name, diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : ""];
+}
+
+function filters() {
+  const box = document.getElementById("filters"); box.replaceChildren();
+  const add = (key, text, logo) => {
+    const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", only === key);
+    if (logo) { const i = el("img"); i.src = "logos/" + key + ".png"; i.alt = ""; b.append(i) }
+    b.append(text);
+    b.onclick = () => { only = key; try { localStorage.setItem("plan-channel", key) } catch (e) {} ; filters(); draw() };
+    box.append(b);
+  };
+  add("all", "All channels");
+  const order = ["punjabi", "hindi", "eurekalore", "kids", "brazil"];
+  [...data.channels].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).forEach(c => add(c.key, c.name, true));
+}
+
+function boxes() {
+  const box = document.getElementById("boxes"); box.replaceChildren();
+  const add = (big, small) => { const d = el("div", "box"); d.append(el("b", null, big), el("span", null, small)); box.append(d) };
+  const future = data.items.filter(i => i.date >= data.today);
+  add(num(future.filter(i => i.status === "planned" || i.status === "scripted").length), "videos with a topic planned");
+  const ahead = Object.values(data.scripts_ahead || {}).reduce((a, b) => a + b, 0);
+  add(num(ahead), "scripts written ahead, ready to record");
+  add(num(future.filter(i => i.status === "open").length), "slots in the next 14 days with no topic yet");
+  const b = data.budget;
+  if (b) {
+    const reset = new Date(b.resets_at).toLocaleDateString("en", { day: "numeric", month: "short" });
+    add(num(b.left), "ElevenLabs characters left (Punjabi voice), reset " + reset + ", " + b.days_left + " days");
+    add(b.extra_shorts > 0 ? "~" + num(b.extra_shorts) : "0", "extra Punjabi Shorts the spare credits can still voice");
+  }
+}
+
+function draw() {
+  const list = document.getElementById("list"); list.replaceChildren();
+  const names = Object.fromEntries(data.channels.map(c => [c.key, c.name]));
+  const items = data.items.filter(i => (only === "all" || i.channel === only) && (showPast || i.date >= data.today));
+  const byDate = new Map();
+  items.forEach(i => { if (!byDate.has(i.date)) byDate.set(i.date, []); byDate.get(i.date).push(i) });
+  if (!byDate.size) { list.append(el("p", "sum", "Nothing planned for this view.")); return }
+  for (const [date, rows] of byDate) {
+    const sec = el("section", "day" + (date < data.today ? " past" : ""));
+    const [name, tag] = dayName(date);
+    const h = el("h2", null, name); if (tag) h.append(el("small", null, tag));
+    const ul = el("ul", "rows");
+    rows.forEach(i => {
+      const li = el("li", "row" + (i.status === "open" ? " open" : ""));
+      const img = el("img"); img.src = "logos/" + i.channel + ".png"; img.alt = "";
+      const tp = el("div", "tp");
+      const text = i.title || i.topic || (i.status === "open" ? "Topic picked on the day" : "");
+      if (i.url) { const a = el("a", null, text); a.href = i.url; a.target = "_blank"; a.rel = "noopener"; tp.append(a) } else tp.textContent = text;
+      const mt = el("div", "mt");
+      mt.append(el("span", "kind", i.kind === "long" ? "Long video" : "Short"), " · " + names[i.channel]);
+      if (i.type) mt.append(" · " + i.type);
+      if (i.chars) mt.append(" · " + num(i.chars) + " voice characters");
+      const st = el("div", "st"); st.append(el("span", "pill s-" + i.status, LABEL[i.status] || i.status));
+      li.append(img, tp, st, mt); ul.append(li);
+    });
+    sec.append(h, ul); list.append(sec);
+  }
+}
+
+async function load() {
+  try {
+    const r = await fetch("plan.json?t=" + Date.now(), { cache: "no-store" });
+    data = await r.json();
+  } catch (e) { document.getElementById("sum").textContent = "The plan could not be loaded."; return }
+  const up = new Date(data.updated).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  document.getElementById("sum").textContent = "Every channel posts one Short a day, plus long videos on set days. Updated " + up + ".";
+  const past = document.getElementById("past");
+  past.setAttribute("aria-pressed", showPast);
+  past.onclick = () => { showPast = !showPast; past.setAttribute("aria-pressed", showPast); try { localStorage.setItem("plan-past", showPast ? "1" : "0") } catch (e) {} ; draw() };
+  filters(); boxes(); draw();
+}
+load();
+</script>
+</body>
+</html>
