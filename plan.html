@@ -47,7 +47,7 @@ function filters() {
     box.append(b);
   };
   add("all", "All channels");
-  const order = ["punjabi", "hindi", "eurekalore", "kids", "brazil", "englishedge"];
+  const order = ["punjabi", "hindi", "eurekalore", "kids", "brazil", "englishedge", "wakeup"];
   [...data.channels].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).forEach(c => add(c.key, c.name, true));
 }
 
